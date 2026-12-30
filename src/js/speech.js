@@ -242,6 +242,8 @@
       this.currentLocale = 'hi-IN';
       this.quietResultCount = 0;
       this.restartDelay = 180;
+      this.processLocally = false;
+      this.preparing = false;
     }
 
     _emitStatus(status, detail) {
@@ -275,8 +277,35 @@
 
       this.active = true;
       this.permissionDenied = false;
-      this._initAndStart();
+      this._prepareAndStart();
       return true;
+    }
+
+    async _prepareAndStart() {
+      if (!this.active || this.preparing) return;
+      this.preparing = true;
+      this.processLocally = false;
+
+      // Prefer a browser-installed Hindi model when available. This avoids the remote
+      // recognition service that was returning a network error on the live page.
+      if (typeof SpeechRecognition.available === 'function' && typeof SpeechRecognition.install === 'function') {
+        try {
+          const options = { langs: ['hi-IN'], processLocally: true, quality: 'command' };
+          const availability = await SpeechRecognition.available(options);
+          if (availability === 'available') {
+            this.processLocally = true;
+          } else if (availability === 'downloadable' || availability === 'downloading') {
+            this._emitStatus('preparing', 'ऑफलाइन आवाज ओळख तयार करत आहे...');
+            this.processLocally = await SpeechRecognition.install(options);
+          }
+        } catch {
+          // Older Chrome/Edge versions lack on-device packs; keep the remote fallback.
+        }
+      }
+
+      this.preparing = false;
+      if (!this.active) return;
+      this._initAndStart();
     }
 
     _initAndStart() {
@@ -296,6 +325,7 @@
         // Hindi understands Devanagari and Marathi pronunciation reasonably well, so retry
         // quietly in that locale after repeated empty captures, then rotate back as needed.
         rec.lang = this.currentLocale;
+        if ('processLocally' in rec) rec.processLocally = this.processLocally;
         rec.continuous = true;
         rec.interimResults = true;
         rec.maxAlternatives = 8;
@@ -303,7 +333,9 @@
         rec.onstart = () => {
           this.listening = true;
           this.restartDelay = 180;
-          this._emitStatus('listening', this.currentLocale === 'mr-IN' ? 'मराठी आवाज ऐकत आहे...' : 'हिंदी आवाज ओळख सुरू आहे...');
+          this._emitStatus('listening', this.processLocally
+            ? 'ऑफलाइन आवाज ऐकत आहे...'
+            : this.currentLocale === 'mr-IN' ? 'मराठी आवाज ऐकत आहे...' : 'हिंदी आवाज ऐकत आहे...');
         };
 
         rec.onresult = (event) => {
@@ -346,7 +378,7 @@
           if (event.error === 'no-speech' || event.error === 'aborted') {
             if (event.error === 'no-speech') {
               this.quietResultCount++;
-              const threshold = 3;
+              const threshold = this.processLocally ? Number.POSITIVE_INFINITY : 3;
               if (this.quietResultCount >= threshold) {
                 this.currentLocale = this.currentLocale === 'mr-IN' ? 'hi-IN' : 'mr-IN';
                 this.quietResultCount = 0;

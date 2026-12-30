@@ -379,7 +379,7 @@
         return;
       } else if (!state.tapMode && isListening) {
         updateTranscriptText(detail || 'ऐकत आहे...');
-      } else if (!state.tapMode && (status === 'error' || status === 'fallback')) {
+      } else if (!state.tapMode && (status === 'error' || status === 'fallback' || status === 'preparing')) {
         updateTranscriptText(detail || 'माईक पुन्हा तपासा.');
       }
     };
