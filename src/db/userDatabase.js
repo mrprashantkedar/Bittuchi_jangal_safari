@@ -306,7 +306,73 @@ async function localGetLogs(idHash) {
   return rows.map(normalizeLog).sort((a, b) => String(b.playedAt).localeCompare(String(a.playedAt)));
 }
 
-/* ---------- Cloud-First Public API (Supabase -> IndexedDB Fallback) ---------- */
+/* ---------- Cloud-First Public API (Supabase RPC -> Owner-Scoped -> IndexedDB Fallback) ---------- */
+let rpcAvailable = true;
+
+function isMissingRpcError(err) {
+  if (!err) return false;
+  const code = String(err.code || '');
+  const msg = String(err.message || '').toLowerCase();
+  return code === 'PGRST202' || code === '42883' || msg.includes('could not find the function') || msg.includes('does not exist');
+}
+
+async function syncUserToCloud(user) {
+  if (!user || !isSupabaseConfigured || !supabase) return user;
+  try {
+    const ownerId = await getSupabaseOwnerId();
+    if (!ownerId) return user;
+
+    if (rpcAvailable) {
+      const { data, error } = await supabase.rpc('safari_upsert_user', {
+        p_id_hash: user.id_hash,
+        p_id_last4: user.id_last4,
+        p_name: user.name,
+        p_dob: user.dob,
+        p_progress: user.progress || emptyProgress()
+      });
+      if (!error && data) {
+        const synced = normalizeUser(data);
+        if (synced) {
+          await localSaveUser(synced);
+          return synced;
+        }
+      }
+      if (isMissingRpcError(error)) {
+        rpcAvailable = false;
+      } else if (error) {
+        return user;
+      }
+    }
+
+    const { data, error } = await supabase
+      .from('safari_users')
+      .upsert(
+        {
+          owner_id: ownerId,
+          id_hash: user.id_hash,
+          id_last4: user.id_last4,
+          name: user.name,
+          dob: user.dob,
+          progress: user.progress || emptyProgress(),
+          created_at: user.createdAt,
+          last_login_at: new Date().toISOString()
+        },
+        { onConflict: 'owner_id,id_hash' }
+      )
+      .select('id_hash, id_last4, name, dob, progress, created_at, last_login_at')
+      .single();
+
+    if (!error && data) {
+      const synced = normalizeUser(data);
+      if (synced) {
+        await localSaveUser(synced);
+        return synced;
+      }
+    }
+  } catch {}
+  return user;
+}
+
 async function getUserByHash(idHash) {
   await init();
   if (!/^[0-9a-f]{64}$/.test(String(idHash || ''))) return null;
@@ -315,6 +381,30 @@ async function getUserByHash(idHash) {
     try {
       const ownerId = await getSupabaseOwnerId();
       if (!ownerId) throw new Error('Supabase Auth session unavailable');
+
+      // 1. Cross-device lookup via SECURITY DEFINER RPC (works on any browser/device)
+      if (rpcAvailable) {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('safari_get_user_by_hash', {
+          p_id_hash: idHash
+        });
+        if (!rpcErr) {
+          if (rpcData) {
+            const user = normalizeUser(rpcData);
+            await localSaveUser(user);
+            return user;
+          }
+          const localMatch = await localGetUser(idHash);
+          if (localMatch) return syncUserToCloud(localMatch);
+          return null;
+        }
+        if (isMissingRpcError(rpcErr)) {
+          rpcAvailable = false;
+        } else {
+          console.warn('Supabase RPC getUser fallback:', rpcErr.message);
+        }
+      }
+
+      // 2. Fallback to owner-scoped table query (for pre-RPC schema)
       const { data, error } = await supabase
         .from('safari_users')
         .select('id_hash, id_last4, name, dob, progress, created_at, last_login_at')
@@ -325,11 +415,13 @@ async function getUserByHash(idHash) {
       if (!error) {
         if (data) {
           const user = normalizeUser(data);
-          await localSaveUser(user); // Keep local mirror fresh
+          await localSaveUser(user);
           return user;
         }
-        // Preserve profiles that already exist in this browser before cloud setup.
-        return localGetUser(idHash);
+        // Preserve profiles saved locally before cloud sync
+        const localMatch = await localGetUser(idHash);
+        if (localMatch) return syncUserToCloud(localMatch);
+        return null;
       }
       console.warn('Supabase getUser fallback to IndexedDB:', error.message);
     } catch (err) {
@@ -352,6 +444,12 @@ async function createUser({ aadhaarNumber, name, dob }) {
   const idLast4 = digits.slice(-4);
   const nowIso = new Date().toISOString();
 
+  // Never recreate or wipe an existing profile if it already exists anywhere
+  const existing = await getUserByHash(idHash);
+  if (existing) {
+    return (await touchLogin(idHash)) || existing;
+  }
+
   const record = normalizeUser({
     id_hash: idHash,
     id_last4: idLast4,
@@ -366,6 +464,27 @@ async function createUser({ aadhaarNumber, name, dob }) {
     try {
       const ownerId = await getSupabaseOwnerId();
       if (!ownerId) throw new Error('Supabase Auth session unavailable');
+
+      if (rpcAvailable) {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('safari_upsert_user', {
+          p_id_hash: record.id_hash,
+          p_id_last4: record.id_last4,
+          p_name: record.name,
+          p_dob: record.dob,
+          p_progress: record.progress
+        });
+        if (!rpcErr && rpcData) {
+          const saved = normalizeUser(rpcData);
+          await localSaveUser(saved);
+          return saved;
+        }
+        if (isMissingRpcError(rpcErr)) {
+          rpcAvailable = false;
+        } else if (rpcErr) {
+          console.warn('Supabase RPC createUser fallback:', rpcErr.message);
+        }
+      }
+
       const { data, error } = await supabase
         .from('safari_users')
         .upsert(
@@ -409,8 +528,16 @@ async function touchLogin(rawIdOrHash) {
     try {
       const ownerId = await getSupabaseOwnerId();
       if (!ownerId) throw new Error('Supabase Auth session unavailable');
-      await supabase.from('safari_users').update({ last_login_at: nowIso })
-        .eq('owner_id', ownerId).eq('id_hash', idHash);
+      if (rpcAvailable) {
+        const { error: rpcErr } = await supabase.rpc('safari_touch_login', { p_id_hash: idHash });
+        if (!rpcErr) return localSaveUser(user);
+        if (isMissingRpcError(rpcErr)) rpcAvailable = false;
+      }
+      await supabase
+        .from('safari_users')
+        .update({ last_login_at: nowIso })
+        .eq('owner_id', ownerId)
+        .eq('id_hash', idHash);
     } catch {}
   }
 
@@ -441,6 +568,14 @@ async function updateUserProgress(rawIdOrHash, sectionId, level, score, stars) {
     try {
       const ownerId = await getSupabaseOwnerId();
       if (!ownerId) throw new Error('Supabase Auth session unavailable');
+      if (rpcAvailable) {
+        const { error: rpcErr } = await supabase.rpc('safari_update_progress', {
+          p_id_hash: idHash,
+          p_progress: p
+        });
+        if (!rpcErr) return localSaveUser(user);
+        if (isMissingRpcError(rpcErr)) rpcAvailable = false;
+      }
       const { error } = await supabase
         .from('safari_users')
         .update({ progress: p, last_login_at: new Date().toISOString() })
@@ -477,6 +612,33 @@ async function addSessionLog(entry) {
     try {
       const ownerId = await getSupabaseOwnerId();
       if (!ownerId) throw new Error('Supabase Auth session unavailable');
+
+      if (rpcAvailable) {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('safari_add_session_log', {
+          p_id_hash: clean.id_hash,
+          p_played_at: clean.playedAt,
+          p_section_name: clean.sectionName,
+          p_speed_level: clean.speedLevel,
+          p_mode: clean.mode,
+          p_total_tries: clean.totalTries,
+          p_correct_count: clean.correctCount,
+          p_fail_count: clean.failCount,
+          p_score: clean.score,
+          p_stars_earned: clean.starsEarned,
+          p_result: clean.result,
+          p_duration_seconds: clean.durationSeconds
+        });
+        if (!rpcErr && rpcData) {
+          await localAddLog(clean);
+          return normalizeLog(rpcData);
+        }
+        if (isMissingRpcError(rpcErr)) {
+          rpcAvailable = false;
+        } else if (rpcErr) {
+          console.warn('Supabase RPC session log fallback:', rpcErr.message);
+        }
+      }
+
       const { data, error } = await supabase
         .from('safari_session_logs')
         .insert({
@@ -518,6 +680,22 @@ async function getSessionLogs(rawIdOrHash) {
     try {
       const ownerId = await getSupabaseOwnerId();
       if (!ownerId) throw new Error('Supabase Auth session unavailable');
+
+      if (rpcAvailable) {
+        const { data: rpcData, error: rpcErr } = await supabase.rpc('safari_get_session_logs', {
+          p_id_hash: idHash
+        });
+        if (!rpcErr && Array.isArray(rpcData)) {
+          if (rpcData.length > 0) return rpcData.map(normalizeLog);
+          return localGetLogs(idHash);
+        }
+        if (isMissingRpcError(rpcErr)) {
+          rpcAvailable = false;
+        } else if (rpcErr) {
+          console.warn('Supabase RPC getSessionLogs fallback:', rpcErr.message);
+        }
+      }
+
       const { data, error } = await supabase
         .from('safari_session_logs')
         .select('*')
@@ -526,7 +704,8 @@ async function getSessionLogs(rawIdOrHash) {
         .order('played_at', { ascending: false });
 
       if (!error && Array.isArray(data)) {
-        return data.map(normalizeLog);
+        if (data.length > 0) return data.map(normalizeLog);
+        return localGetLogs(idHash);
       }
       if (error) console.warn('Supabase getSessionLogs fallback to IndexedDB:', error.message);
     } catch (err) {

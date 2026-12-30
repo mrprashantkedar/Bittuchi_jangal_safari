@@ -38,10 +38,10 @@
           <span class="nail nail-bl"></span><span class="nail nail-br"></span>
 
           <h2 class="login-heading">🪪 खेळाडू लॉगिन</h2>
-          <p class="login-subtitle">तुमचा १२ अंकी आधार क्रमांक टाका (पासवर्डची गरज नाही!)</p>
+          <p class="login-subtitle">आधार क्रमांक / कोणताही १२ अंकी क्रमांक टाका (पासवर्डची गरज नाही!)</p>
 
           <div class="form-field">
-            <label for="input-aadhaar">आधार क्रमांक</label>
+            <label for="input-aadhaar">आधार क्रमांक / Any 12-Digit Number</label>
             <input
               id="input-aadhaar"
               type="text"
@@ -51,11 +51,14 @@
               placeholder="XXXX XXXX XXXX"
               class="wood-input aadhaar-input"
             />
+            <small style="color:#ffefd5; font-size:0.78rem; font-weight:700; opacity:0.92; margin-top:2px;">
+              पहिल्यांदाच नाव व जन्मतारीख विचारली जाईल — नंतर फक्त तोच १२ अंकी क्रमांक टाका!
+            </small>
           </div>
 
-          <!-- Revealed smoothly ONLY when Aadhaar is new -->
+          <!-- Revealed smoothly ONLY when 12-digit ID is new -->
           <div id="new-user-fields" class="new-user-fields collapsed" aria-hidden="true">
-            <div class="new-user-badge">✨ नवीन खेळाडू! कृपया तुमची माहिती भरा:</div>
+            <div class="new-user-badge">✨ नवीन खेळाडू! फक्त पहिल्यांदाच तुमची माहिती भरा:</div>
             <div class="form-field">
               <label for="input-user-name">नाव (Full Name)</label>
               <input
@@ -74,7 +77,7 @@
                 class="wood-input"
               />
             </div>
-            <button type="button" id="btn-change-aadhaar" class="link-change-id">← आधार क्रमांक बदला</button>
+            <button type="button" id="btn-change-aadhaar" class="link-change-id">← क्रमांक बदला</button>
           </div>
 
           <div id="login-error" class="login-error hidden" role="alert"></div>

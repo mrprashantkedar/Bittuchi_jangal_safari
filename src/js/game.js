@@ -253,7 +253,7 @@
     if (Bittu) {
       bittuRefs.login = new Bittu('#login-bittu', {
         pose: 'wave',
-        speechText: 'तुझा आधार क्रमांक टाक!',
+        speechText: 'आधार / १२ अंकी क्रमांक टाक!',
         bubbleSide: 'top'
       });
       bittuRefs.home = new Bittu('#home-bittu', {
@@ -1284,56 +1284,76 @@
     showCheer(isNew ? `स्वागत आहे, ${user.name}! 🎉` : `स्वागत आहे, ${user.name}!`);
   }
 
+  let loginSubmitting = false;
+
   async function handleLoginSubmit(e) {
     e.preventDefault();
+    if (loginSubmitting) return;
     Audio.unlock();
     Audio.playClick();
     showLoginError('');
 
     const cleanId = DB.sanitizeAadhaar(els.inputAadhaar.value);
     if (cleanId.length !== 12) {
-      showLoginError('कृपया बरोबर १२ अंकी आधार क्रमांक टाका (XXXX XXXX XXXX).');
+      showLoginError('कृपया बरोबर १२ अंकी आधार / कोणताही १२ अंकी क्रमांक टाका (XXXX XXXX XXXX).');
       els.inputAadhaar.focus();
       return;
     }
 
-    if (!state.awaitingRegistration) {
-      const existing = await DB.getUser(cleanId);
-      if (existing) {
-        const refreshed = await DB.touchLogin(cleanId);
-        completeLogin(refreshed || existing, false);
+    loginSubmitting = true;
+    els.btnLoginSubmit.disabled = true;
+    const prevBtnHtml = els.btnLoginSubmit.innerHTML;
+
+    try {
+      if (!state.awaitingRegistration) {
+        els.btnLoginSubmit.innerHTML = '<span>तपासत आहे...</span>';
+        const existing = await DB.getUser(cleanId);
+        if (existing) {
+          const refreshed = await DB.touchLogin(cleanId);
+          completeLogin(refreshed || existing, false);
+          return;
+        }
+
+        // New user -> smoothly reveal Name + DOB fields on the same card (first time only!)
+        state.awaitingRegistration = true;
+        els.inputAadhaar.readOnly = true;
+        els.newUserFields.classList.remove('collapsed');
+        els.newUserFields.setAttribute('aria-hidden', 'false');
+        els.btnLoginSubmit.innerHTML = '<span>नोंदणी करा आणि खेळा</span>';
+        setTimeout(() => els.inputUserName.focus(), 180);
         return;
       }
 
-      // New user -> smoothly reveal Name + DOB fields on the same card
-      state.awaitingRegistration = true;
-      els.inputAadhaar.readOnly = true;
-      els.newUserFields.classList.remove('collapsed');
-      els.newUserFields.setAttribute('aria-hidden', 'false');
-      els.btnLoginSubmit.innerHTML = '<span>नोंदणी करा आणि खेळा</span>';
-      setTimeout(() => els.inputUserName.focus(), 180);
-      return;
-    }
+      const name = (els.inputUserName.value || '').trim();
+      const dob = (els.inputUserDob.value || '').trim();
+      if (!name) {
+        showLoginError('कृपया तुमचे नाव लिहा.');
+        els.inputUserName.focus();
+        els.btnLoginSubmit.innerHTML = prevBtnHtml;
+        return;
+      }
+      if (!dob) {
+        showLoginError('कृपया जन्मतारीख निवडा.');
+        els.inputUserDob.focus();
+        els.btnLoginSubmit.innerHTML = prevBtnHtml;
+        return;
+      }
 
-    const name = (els.inputUserName.value || '').trim();
-    const dob = (els.inputUserDob.value || '').trim();
-    if (!name) {
-      showLoginError('कृपया तुमचे नाव लिहा.');
-      els.inputUserName.focus();
-      return;
+      els.btnLoginSubmit.innerHTML = '<span>जतन करत आहे...</span>';
+      const created = await DB.createUser({ aadhaarNumber: cleanId, name, dob });
+      if (!created) {
+        showLoginError('नोंदणी करताना अडचण आली. कृपया पुन्हा प्रयत्न करा.');
+        els.btnLoginSubmit.innerHTML = prevBtnHtml;
+        return;
+      }
+      completeLogin(created, true);
+    } catch {
+      showLoginError('लॉगिन करताना अडचण आली. कृपया पुन्हा प्रयत्न करा.');
+      els.btnLoginSubmit.innerHTML = prevBtnHtml;
+    } finally {
+      loginSubmitting = false;
+      els.btnLoginSubmit.disabled = false;
     }
-    if (!dob) {
-      showLoginError('कृपया जन्मतारीख निवडा.');
-      els.inputUserDob.focus();
-      return;
-    }
-
-    const created = await DB.createUser({ aadhaarNumber: cleanId, name, dob });
-    if (!created) {
-      showLoginError('नोंदणी करताना अडचण आली. कृपया पुन्हा प्रयत्न करा.');
-      return;
-    }
-    completeLogin(created, true);
   }
 
   function handleLogout() {
