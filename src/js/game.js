@@ -64,7 +64,7 @@
     micGranted: false,
     micCheckInFlight: false,
     appBooted: false,
-    selectedSectionId: Storage.getState().lastSectionId || 'mulakshare',
+    selectedSectionId: 'mulakshare',
     selectedLevel: Storage.getState().lastLevel || 1,
     mode: Storage.getState().mode || 'mixed',
     tapMode: Storage.getState().tapMode || false,
@@ -145,6 +145,8 @@
     btnParentUnlock: document.getElementById('btn-parent-unlock'),
     btnHomeTapMode: document.getElementById('btn-home-tapmode'),
     btnHomeMute: document.getElementById('btn-home-mute'),
+    btnHomeMusic: document.getElementById('btn-home-music'),
+    jungleMusic: document.getElementById('jungle-music'),
 
     // River
     riverStars: document.getElementById('river-stars'),
@@ -201,6 +203,45 @@
     roundBanner: document.getElementById('round-banner'),
     fxLayer: document.getElementById('fx-layer')
   };
+
+  let backgroundMusicEnabled = true;
+  try {
+    backgroundMusicEnabled = localStorage.getItem('jvs-background-music') !== 'off';
+  } catch {}
+
+  function syncBackgroundMusicButton() {
+    if (!els.btnHomeMusic || !els.jungleMusic) return;
+    const playing = !els.jungleMusic.paused;
+    const label = playing ? 'जंगल संगीत बंद करा' : 'जंगल संगीत सुरू करा';
+    els.btnHomeMusic.textContent = playing ? '🔇' : '🎵';
+    els.btnHomeMusic.title = label;
+    els.btnHomeMusic.setAttribute('aria-label', label);
+    els.btnHomeMusic.setAttribute('aria-pressed', String(playing));
+  }
+
+  function startBackgroundMusic() {
+    if (!backgroundMusicEnabled || !els.jungleMusic) return;
+    els.jungleMusic.volume = 0.2;
+    const result = els.jungleMusic.play();
+    if (result && typeof result.catch === 'function') {
+      result.catch(() => syncBackgroundMusicButton());
+    }
+    syncBackgroundMusicButton();
+  }
+
+  function toggleBackgroundMusic() {
+    if (els.jungleMusic.paused) {
+      backgroundMusicEnabled = true;
+      try { localStorage.setItem('jvs-background-music', 'on'); } catch {}
+      Audio.unlock();
+      startBackgroundMusic();
+    } else {
+      backgroundMusicEnabled = false;
+      try { localStorage.setItem('jvs-background-music', 'off'); } catch {}
+      els.jungleMusic.pause();
+      syncBackgroundMusicButton();
+    }
+  }
 
   /* ----------------------------------------------------------------
      INITIALIZATION
@@ -369,6 +410,7 @@
 
     els.btnHomeTapMode.textContent = state.tapMode ? '👆 टॅप मोड' : '🎤 माईक मोड';
     els.btnHomeTapMode.classList.toggle('active-toggle', state.tapMode);
+    syncBackgroundMusicButton();
     document.querySelectorAll('.btn-game-tapmode').forEach((btn) => {
       btn.textContent = state.tapMode ? '👆' : '🎤';
       btn.classList.toggle('active-toggle', state.tapMode);
@@ -1316,6 +1358,8 @@
       return;
     }
 
+    // Start after a real user gesture; browsers may block autoplay before this tap.
+    startBackgroundMusic();
     loginSubmitting = true;
     els.btnLoginSubmit.disabled = true;
     const prevBtnHtml = els.btnLoginSubmit.innerHTML;
@@ -1503,6 +1547,7 @@
     });
 
     els.btnHomeMute.addEventListener('click', toggleMute);
+    els.btnHomeMusic.addEventListener('click', toggleBackgroundMusic);
     els.btnHomeTapMode.addEventListener('click', toggleTapMode);
 
     document.querySelectorAll('.btn-game-mute').forEach((b) => b.addEventListener('click', toggleMute));
@@ -1515,7 +1560,10 @@
       badge.addEventListener('click', toggleTapMode);
     });
 
-    els.btnPlay.addEventListener('click', () => startGame(state.selectedSectionId, state.selectedLevel));
+    els.btnPlay.addEventListener('click', () => {
+      startBackgroundMusic();
+      startGame(state.selectedSectionId, state.selectedLevel);
+    });
 
     els.btnRetry.addEventListener('click', () => startGame(state.selectedSectionId, state.selectedLevel));
     els.btnGameoverHome.addEventListener('click', goHome);
@@ -1714,6 +1762,9 @@
 
   function init() {
     Audio.setMuted(state.muted);
+    els.jungleMusic.addEventListener('play', syncBackgroundMusicButton);
+    els.jungleMusic.addEventListener('pause', syncBackgroundMusicButton);
+    syncBackgroundMusicButton();
     injectStaticArtwork();
     wireSpeechCallbacks();
     bindEvents();

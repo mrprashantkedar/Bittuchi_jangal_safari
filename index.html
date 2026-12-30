@@ -151,6 +151,9 @@
         <button id="btn-home-mute" class="hud-icon-btn" title="आवाज बंद/चालू">
           🔊
         </button>
+        <button id="btn-home-music" class="hud-icon-btn music-toggle" type="button" aria-label="जंगल संगीत सुरू करा" aria-pressed="false" title="जंगल संगीत सुरू करा">
+          🎵
+        </button>
       </div>
 
       <!-- Decorative Jungle Friends -->
@@ -479,6 +482,8 @@
     </div>
     <div id="fx-layer" class="fx-layer"></div>
   </div>
+
+  <audio id="jungle-music" src="/audio/jungle-bansuri-loop.wav" preload="none" loop></audio>
 
   <!-- Vite ES Module Entry (bundles CSS, curriculum JSON, Supabase & game modules) -->
   <script type="module" src="/src/main.js"></script>
