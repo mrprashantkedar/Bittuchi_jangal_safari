@@ -1,0 +1,22 @@
+# Environment secrets
+.env
+.env.*
+!.env.example
+.wrangler/
+.dev.vars*
+supabase/.temp/
+supabase/.branches/
+*.pem
+*.key
+.npmrc
+
+# Dependencies & Build output
+node_modules
+dist
+dist-ssr
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

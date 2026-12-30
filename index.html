@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>बिट्टूची जंगल सफारी — Bittu chi Jangal Safari</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@600;700;800;900&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <div id="app">
+    <!-- ========== SCREEN 0: PASSWORDLESS AADHAAR LOGIN ========== -->
+    <section id="screen-login" class="screen active" aria-label="लॉगिन पान">
+      <div class="jungle-backdrop-layer" id="login-backdrop"></div>
+      <div class="jungle-meadow home-meadow-layer"></div>
+      <div class="tree-frame-layer" id="login-trees"></div>
+
+      <div class="login-parrot" id="login-parrot"></div>
+      <div class="login-bittu" id="login-bittu"></div>
+      <div class="login-elephant" id="login-elephant"></div>
+      <div class="login-lion" id="login-lion"></div>
+
+      <div class="login-center-wrap">
+        <div class="wood-panel rope-hang title-signboard wood-grain-sign" style="margin-bottom: 10px;">
+          <span class="nail nail-tl"></span><span class="nail nail-tr"></span>
+          <span class="nail nail-bl"></span><span class="nail nail-br"></span>
+          <span class="leaf-decor leaf-tl">🌿</span><span class="leaf-decor leaf-tr">🌿</span>
+          <h1 class="game-logo">
+            <span class="logo-bittu">बिट्टूची</span>
+            <span class="logo-jangal">जंगल</span>
+            <span class="logo-safari">सफारी</span>
+          </h1>
+        </div>
+
+        <form id="login-form" class="wood-panel wood-grain-sign login-card" novalidate>
+          <span class="nail nail-tl"></span><span class="nail nail-tr"></span>
+          <span class="nail nail-bl"></span><span class="nail nail-br"></span>
+
+          <h2 class="login-heading">🪪 खेळाडू लॉगिन</h2>
+          <p class="login-subtitle">तुमचा १२ अंकी आधार क्रमांक टाका (पासवर्डची गरज नाही!)</p>
+
+          <div class="form-field">
+            <label for="input-aadhaar">आधार क्रमांक</label>
+            <input
+              id="input-aadhaar"
+              type="text"
+              inputmode="numeric"
+              autocomplete="off"
+              maxlength="14"
+              placeholder="XXXX XXXX XXXX"
+              class="wood-input aadhaar-input"
+            />
+          </div>
+
+          <!-- Revealed smoothly ONLY when Aadhaar is new -->
+          <div id="new-user-fields" class="new-user-fields collapsed" aria-hidden="true">
+            <div class="new-user-badge">✨ नवीन खेळाडू! कृपया तुमची माहिती भरा:</div>
+            <div class="form-field">
+              <label for="input-user-name">नाव (Full Name)</label>
+              <input
+                id="input-user-name"
+                type="text"
+                autocomplete="name"
+                placeholder="उदा. आरव पाटील"
+                class="wood-input"
+              />
+            </div>
+            <div class="form-field">
+              <label for="input-user-dob">जन्मतारीख (Date of Birth)</label>
+              <input
+                id="input-user-dob"
+                type="date"
+                class="wood-input"
+              />
+            </div>
+            <button type="button" id="btn-change-aadhaar" class="link-change-id">← आधार क्रमांक बदला</button>
+          </div>
+
+          <div id="login-error" class="login-error hidden" role="alert"></div>
+
+          <button type="submit" id="btn-login-submit" class="btn-play-green login-submit-btn">
+            <span>पुढे जा / लॉगिन करा</span>
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 1: HOME SCREEN ========== -->
+    <section id="screen-home" class="screen" aria-label="मुख्य पान">
+      <div class="jungle-backdrop-layer" id="home-backdrop"></div>
+      <div class="jungle-meadow home-meadow-layer"></div>
+      <div class="tree-frame-layer" id="home-trees"></div>
+
+      <!-- Logged-in User Profile Bar (Top Left) -->
+      <div class="home-profile-bar" id="home-profile-bar">
+        <div class="wood-panel profile-pill">
+          <span class="profile-avatar">🎒</span>
+          <div class="profile-text">
+            <strong id="profile-name">—</strong>
+            <small id="profile-aadhaar">XXXX-XXXX-XXXX</small>
+          </div>
+        </div>
+        <button id="btn-open-progress" class="hud-icon-btn profile-action-btn" title="माझी प्रगती पहा">
+          📊 माझी प्रगती
+        </button>
+        <button id="btn-logout" class="hud-icon-btn logout-btn" title="बाहेर पडा / खेळाडू बदला">
+          🚪 बाहेर पडा
+        </button>
+      </div>
+
+      <!-- Parent/Teacher & Utility Controls -->
+      <div class="home-topbar">
+        <button id="btn-parent-unlock" class="hud-icon-btn" title="पालक/शिक्षक मोड: सर्व स्तर अनलॉक करा">
+          🔒 सर्व स्तर अनलॉक
+        </button>
+        <button id="btn-home-tapmode" class="hud-icon-btn" title="माईक नाही? टॅप करून खेळा">
+          🎤 माईक मोड
+        </button>
+        <button id="btn-home-mute" class="hud-icon-btn" title="आवाज बंद/चालू">
+          🔊
+        </button>
+      </div>
+
+      <!-- Decorative Jungle Friends -->
+      <div class="home-parrot" id="home-parrot"></div>
+      <div class="home-bittu" id="home-bittu"></div>
+      <div class="home-elephant" id="home-elephant"></div>
+      <div class="home-deer" id="home-deer"></div>
+      <div class="home-monkey" id="home-monkey"></div>
+      <div class="home-lion" id="home-lion"></div>
+
+      <!-- Main Center Menu -->
+      <div class="home-content">
+        <div class="wood-panel rope-hang title-signboard wood-grain-sign">
+          <span class="nail nail-tl"></span>
+          <span class="nail nail-tr"></span>
+          <span class="nail nail-bl"></span>
+          <span class="nail nail-br"></span>
+          <span class="leaf-decor leaf-tl">🌿</span>
+          <span class="leaf-decor leaf-tr">🌿</span>
+          <span class="leaf-decor leaf-bl">🌼</span>
+          <span class="leaf-decor leaf-br">🌺</span>
+          <h1 class="game-logo">
+            <span class="logo-bittu">बिट्टूची</span>
+            <span class="logo-jangal">जंगल</span>
+            <span class="logo-safari">सफारी</span>
+          </h1>
+        </div>
+
+        <div class="bamboo-board">
+          <div class="section-list" id="section-list">
+            <!-- Populated dynamically from curriculum.json -->
+          </div>
+
+          <div class="selector-row">
+            <div class="speed-pills" id="speed-pills">
+              <!-- Populated dynamically: स्तर १ ते ५ -->
+            </div>
+            <div class="mode-pills" id="mode-pills">
+              <button class="mode-pill selected" data-mode="mixed">🚤+🎈 नदी-बोट + फुगे मिक्स</button>
+              <button class="mode-pill" data-mode="boats">🚤 फक्त नदी-बोट</button>
+              <button class="mode-pill" data-mode="balloons">🎈 फक्त फुगे फोडा</button>
+            </div>
+          </div>
+        </div>
+
+        <button id="btn-play" class="btn-play-green" aria-label="खेळा">
+          <span class="btn-play-triangle"></span>
+          <span>खेळा<span class="play-sub">PLAY</span></span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 2: STAGE 1 — RIVER & BOAT ========== -->
+    <section id="screen-river" class="screen" aria-label="नदी आणि बोट खेळ">
+      <div class="jungle-backdrop-layer" id="river-backdrop"></div>
+      <div class="tree-frame-layer" id="river-trees"></div>
+
+      <!-- Wooden HUD -->
+      <header class="game-hud">
+        <div class="wood-panel hud-box">
+          <div class="hud-left-col">
+            <div class="hud-stars" id="river-stars"></div>
+            <span id="river-section-label" style="font-size:0.78rem; color:#ffe082;">स्तर १ • मुळाक्षरे</span>
+          </div>
+        </div>
+
+        <div class="wood-panel rope-hang hud-box hud-center">
+          <span>🏆 गुण: <span class="hud-score-val" id="river-score">० / १००</span></span>
+          <span class="hud-timer">⏱️ <span id="river-timer">00:00</span></span>
+        </div>
+
+        <div class="hud-right-group">
+          <div class="wood-panel hud-miss-box" id="river-miss-box">
+            🪜 चुकलेले: <span id="river-misses">० / ५</span>
+          </div>
+          <button class="hud-icon-btn btn-game-tapmode" title="माईक नाही? टॅप करून खेळा">🎤</button>
+          <button class="hud-icon-btn btn-game-mute" title="आवाज बंद/चालू">🔊</button>
+          <button class="hud-icon-btn btn-game-pause" title="थांबवा">⏸</button>
+          <button class="hud-icon-btn btn-game-home" title="मुख्य पान">🏠</button>
+        </div>
+      </header>
+
+      <!-- Left Bank: Parrot + Mic + Baby Elephant -->
+      <div class="parrot-mic-cluster">
+        <div class="gameplay-parrot" id="river-parrot"></div>
+        <div class="mic-indicator-wrap">
+          <div class="mic-badge" id="river-mic-badge" title="माईक स्थिती"></div>
+          <div class="speech-bubble" id="river-mic-bubble">मोठ्याने वाचा!</div>
+          <div class="transcript-pill" id="river-transcript">ऐकत आहे...</div>
+        </div>
+      </div>
+
+      <div class="river-bank-left"></div>
+      <div class="river-elephant" id="river-elephant"></div>
+      <div class="river-bittu" id="river-bittu"></div>
+
+      <!-- Center Animated River & Boats -->
+      <div class="river-water">
+        <div class="river-waves-crest"></div>
+        <div class="river-shimmer"></div>
+        <div class="river-sun-glint"></div>
+      </div>
+      <div class="boats-layer" id="boats-layer"></div>
+
+      <!-- Right Bank: Treehouse + Ladder + Monkey -->
+      <div class="river-bank-right"></div>
+      <div class="treehouse-wrap" id="river-treehouse"></div>
+      <div class="river-monkey" id="river-monkey"></div>
+
+      <div class="tap-hint-banner hidden" id="river-tap-banner">
+        👆 माईक नाही? टॅप करून खेळा — बोटीवर क्लिक करा!
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 3: STAGE 2 — BALLOON CHALLENGE ========== -->
+    <section id="screen-balloon" class="screen" aria-label="फुगे फोडा राऊंड">
+      <div class="jungle-backdrop-layer" id="balloon-backdrop"></div>
+      <div class="jungle-meadow home-meadow-layer"></div>
+      <div class="tree-frame-layer" id="balloon-trees"></div>
+
+      <!-- Wooden HUD -->
+      <header class="game-hud">
+        <div class="wood-panel hud-box">
+          <div class="hud-left-col">
+            <span id="balloon-section-label">लेव्हल १ • मुळाक्षरे</span>
+            <div class="hud-stars" id="balloon-stars"></div>
+          </div>
+        </div>
+
+        <div class="wood-panel rope-hang hud-box hud-center">
+          <span>🏆 गुण (SCORE): <span class="hud-score-val" id="balloon-score">० / १००</span></span>
+          <span class="hud-timer">⏱️ <span id="balloon-timer">00:00</span></span>
+        </div>
+
+        <div class="hud-right-group">
+          <div class="wood-panel hud-miss-box" id="balloon-miss-box">
+            🪜 चुकलेले फुगे: <span id="balloon-misses">० / ५</span>
+          </div>
+          <button class="hud-icon-btn btn-game-tapmode" title="माईक नाही? टॅप करून खेळा">🎤</button>
+          <button class="hud-icon-btn btn-game-mute" title="आवाज बंद/चालू">🔊</button>
+          <button class="hud-icon-btn btn-game-pause" title="थांबवा">⏸</button>
+          <button class="hud-icon-btn btn-game-home" title="मुख्य पान">🏠</button>
+        </div>
+      </header>
+
+      <!-- Left Branch Parrot + Mic -->
+      <div class="parrot-mic-cluster">
+        <div class="gameplay-parrot" id="balloon-parrot"></div>
+        <div class="mic-indicator-wrap">
+          <div class="mic-badge" id="balloon-mic-badge" title="माईक स्थिती"></div>
+          <div class="speech-bubble" id="balloon-mic-bubble">बोलून फुगा फोडा!</div>
+          <div class="transcript-pill" id="balloon-transcript">ऐकत आहे...</div>
+        </div>
+      </div>
+
+      <!-- Balloons Rising Layer -->
+      <div class="balloons-layer" id="balloons-layer"></div>
+
+      <!-- Bittu Host (Left Meadow) -->
+      <div class="balloon-bittu" id="balloon-bittu"></div>
+
+      <!-- Monkey Pumping Balloons -->
+      <div class="balloon-monkey-pump" id="balloon-monkey"></div>
+
+      <div class="tap-hint-banner hidden" id="balloon-tap-banner">
+        👆 माईक नाही? टॅप करून खेळा — फुग्यावर क्लिक करा!
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 4: GAME OVER — SHUTTER CLOSE ========== -->
+    <section id="screen-gameover" class="screen" aria-label="खेळ संपला">
+      <div class="jungle-backdrop-layer" id="gameover-backdrop"></div>
+      <div class="river-water" style="height:26%;">
+        <div class="river-waves-crest"></div>
+        <div class="river-shimmer"></div>
+        <div class="river-sun-glint"></div>
+      </div>
+      <div class="tree-frame-layer" id="gameover-trees"></div>
+
+      <div class="gameover-scene" id="gameover-scene">
+        <div class="gameover-parrot" id="gameover-parrot"></div>
+        <div class="gameover-banner">✨ खेळ संपला! ✨</div>
+
+        <div class="cabin-closeup">
+          <div class="cabin-roof"></div>
+          <div class="cabin-body">
+            <div class="shutter-frame">
+              <div class="shutter-header-bar">
+                <span class="shutter-dot red"></span>
+                <span class="shutter-dot yellow"></span>
+                <span class="shutter-dot green"></span>
+              </div>
+              <div class="shutter-door" id="shutter-door">
+                <div class="lost-title">तू हरलास!</div>
+                <div class="lost-stats" id="gameover-stats">गुण: ० | स्तर १</div>
+              </div>
+            </div>
+          </div>
+          <div class="cabin-deck">
+            <span class="deck-scrap" style="left:22%;">🎈</span>
+            <span class="deck-scrap" style="left:31%; font-size:1.2rem;">💥</span>
+            <span class="deck-scrap" style="right:36%; font-size:1.2rem;">🎉</span>
+          </div>
+          <div class="gameover-monkey" id="gameover-monkey"></div>
+        </div>
+
+        <div class="gameover-actions">
+          <div class="gameover-bittu" id="gameover-bittu"></div>
+          <button id="btn-retry" class="btn-play-green">
+            <span>पुन्हा खेळा ↻</span>
+          </button>
+          <button id="btn-gameover-home" class="hud-icon-btn" style="height:56px; padding:0 22px; font-size:1.1rem;">
+            🏠 मुख्य पान
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========== SCREEN 5: LEVEL COMPLETE (VICTORY) ========== -->
+    <section id="screen-victory" class="screen" aria-label="स्तर पूर्ण">
+      <div class="jungle-backdrop-layer" id="victory-backdrop"></div>
+      <div class="jungle-meadow home-meadow-layer"></div>
+      <div class="tree-frame-layer" id="victory-trees"></div>
+
+      <div class="victory-center-wrap">
+        <div class="wood-panel victory-card">
+          <div class="victory-title">🎉 शाब्बास! स्तर पूर्ण! 🎉</div>
+          <div class="victory-chars">
+            <div id="victory-lion"></div>
+            <div class="victory-bittu" id="victory-bittu"></div>
+            <div id="victory-peacock"></div>
+          </div>
+          <div class="victory-stars" id="victory-stars"></div>
+          <div class="victory-stats" id="victory-stats">
+            गुण: <span>१००</span> | सर्वोत्तम: <span>१००</span>
+          </div>
+          <div class="victory-actions">
+            <button id="btn-next-level" class="btn-play-green" style="padding:10px 28px; font-size:1.25rem;">
+              <span>पुढील स्तर ▶</span>
+            </button>
+            <button id="btn-victory-replay" class="hud-icon-btn" style="height:52px; padding:0 18px; font-size:1rem;">
+              ↻ पुन्हा खेळा
+            </button>
+            <button id="btn-victory-home" class="hud-icon-btn" style="height:52px; padding:0 18px; font-size:1rem;">
+              🏠 मुख्य पान
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Pause Overlay -->
+    <div id="pause-overlay" class="overlay-backdrop hidden">
+      <div class="wood-panel pause-card">
+        <h2>⏸ खेळ थांबला</h2>
+        <button id="btn-resume" class="btn-play-green" style="width:100%; font-size:1.3rem;">
+          ▶ सुरू ठेवा
+        </button>
+        <button id="btn-pause-restart" class="hud-icon-btn" style="height:48px; width:100%; font-size:1rem;">
+          ↻ पुन्हा सुरू करा
+        </button>
+        <button id="btn-pause-home" class="hud-icon-btn" style="height:48px; width:100%; font-size:1rem;">
+          🏠 मुख्य पान
+        </button>
+      </div>
+    </div>
+
+    <!-- "माझी प्रगती" (My Progress) Modal -->
+    <div id="progress-modal" class="overlay-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="progress-modal-title">
+      <div class="wood-panel wood-grain-sign progress-modal-card">
+        <div class="progress-modal-header">
+          <div class="progress-header-left">
+            <div class="progress-bittu" id="progress-bittu"></div>
+            <div>
+              <h2 id="progress-modal-title">📊 माझी प्रगती</h2>
+              <p id="progress-user-meta" class="progress-user-meta">—</p>
+            </div>
+          </div>
+          <button id="btn-close-progress" class="hud-icon-btn" aria-label="बंद करा">✖</button>
+        </div>
+
+        <div class="progress-summary-grid" id="progress-summary-grid">
+          <!-- Populated dynamically -->
+        </div>
+
+        <div class="progress-table-wrap">
+          <table class="progress-table">
+            <thead>
+              <tr>
+                <th>दिनांक व वेळ</th>
+                <th>विभाग</th>
+                <th>स्तर</th>
+                <th>मोड</th>
+                <th>प्रयत्न</th>
+                <th>चुकले</th>
+                <th>गुण</th>
+                <th>निकाल</th>
+              </tr>
+            </thead>
+            <tbody id="progress-table-body">
+              <!-- Populated dynamically -->
+            </tbody>
+          </table>
+          <div id="progress-empty" class="progress-empty hidden">
+            अजून कोणताही खेळ खेळला नाही! चला खेळूया! 🚀
+          </div>
+        </div>
+
+        <div class="progress-modal-footer">
+          <button id="btn-export-csv" class="btn-play-green" style="padding:8px 24px; font-size:1rem;">
+            📥 रिपोर्ट डाउनलोड करा (CSV)
+          </button>
+          <button id="btn-progress-done" class="hud-icon-btn" style="height:44px; padding:0 20px;">
+            ठीक आहे
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cheer Toast & Round Transition Banner & Particle FX Layer -->
+    <div id="cheer-toast" class="cheer-toast">शाब्बास!</div>
+    <div id="round-banner" class="round-banner">
+      🎈 फुगे फोडा राऊंड! 🎈
+      <small>मोठ्याने वाचून फुगे फोडा!</small>
+    </div>
+    <div id="fx-layer" class="fx-layer"></div>
+  </div>
+
+  <!-- Vite ES Module Entry (bundles CSS, curriculum JSON, Supabase & game modules) -->
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>

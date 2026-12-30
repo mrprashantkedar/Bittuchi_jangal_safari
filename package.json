@@ -1,0 +1,23 @@
+{
+  "name": "bittu-chi-jangal-safari",
+  "version": "1.0.0",
+  "description": "बिट्टूची जंगल सफारी - Kid-friendly Marathi voice-controlled reading web game",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "deploy": "npm run build && node scripts/deploy.mjs",
+    "preview": "vite preview",
+    "sync-curriculum": "node -e \"import('node:fs').then(fs=>{const d=fs.readFileSync('src/data/curriculum.json','utf8');fs.writeFileSync('src/js/curriculum-fallback.js','window.JVS_CURRICULUM_FALLBACK = '+d.trim()+';\\n');console.log('Synced curriculum-fallback.js');})\""
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.57.0"
+  },
+  "devDependencies": {
+    "vite": "^6.3.0"
+  }
+}
