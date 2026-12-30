@@ -8,7 +8,7 @@
  * - Client hashes the 12-digit ID using Web Crypto API (SHA-256) into `id_hash`.
  * - Only `id_last4` (last 4 digits) is kept for masked display (`XXXX-XXXX-1234`).
  */
-import { supabase, isSupabaseConfigured } from '../lib/supabaseClient.js';
+import { getSupabaseOwnerId, supabase, isSupabaseConfigured } from '../lib/supabaseClient.js';
 
 const DB_NAME = 'BittuSafariDB';
 const DB_VERSION = 2; // Upgraded schema: keyed by id_hash
@@ -313,9 +313,12 @@ async function getUserByHash(idHash) {
 
   if (isSupabaseConfigured && supabase) {
     try {
+      const ownerId = await getSupabaseOwnerId();
+      if (!ownerId) throw new Error('Supabase Auth session unavailable');
       const { data, error } = await supabase
         .from('safari_users')
         .select('id_hash, id_last4, name, dob, progress, created_at, last_login_at')
+        .eq('owner_id', ownerId)
         .eq('id_hash', idHash)
         .maybeSingle();
 
@@ -325,7 +328,8 @@ async function getUserByHash(idHash) {
           await localSaveUser(user); // Keep local mirror fresh
           return user;
         }
-        return null;
+        // Preserve profiles that already exist in this browser before cloud setup.
+        return localGetUser(idHash);
       }
       console.warn('Supabase getUser fallback to IndexedDB:', error.message);
     } catch (err) {
@@ -360,10 +364,13 @@ async function createUser({ aadhaarNumber, name, dob }) {
 
   if (isSupabaseConfigured && supabase) {
     try {
+      const ownerId = await getSupabaseOwnerId();
+      if (!ownerId) throw new Error('Supabase Auth session unavailable');
       const { data, error } = await supabase
         .from('safari_users')
         .upsert(
           {
+            owner_id: ownerId,
             id_hash: record.id_hash,
             id_last4: record.id_last4,
             name: record.name,
@@ -372,7 +379,7 @@ async function createUser({ aadhaarNumber, name, dob }) {
             created_at: record.createdAt,
             last_login_at: record.lastLoginAt
           },
-          { onConflict: 'id_hash' }
+          { onConflict: 'owner_id,id_hash' }
         )
         .select('id_hash, id_last4, name, dob, progress, created_at, last_login_at')
         .single();
@@ -400,7 +407,10 @@ async function touchLogin(rawIdOrHash) {
 
   if (isSupabaseConfigured && supabase) {
     try {
-      await supabase.from('safari_users').update({ last_login_at: nowIso }).eq('id_hash', idHash);
+      const ownerId = await getSupabaseOwnerId();
+      if (!ownerId) throw new Error('Supabase Auth session unavailable');
+      await supabase.from('safari_users').update({ last_login_at: nowIso })
+        .eq('owner_id', ownerId).eq('id_hash', idHash);
     } catch {}
   }
 
@@ -429,9 +439,12 @@ async function updateUserProgress(rawIdOrHash, sectionId, level, score, stars) {
 
   if (isSupabaseConfigured && supabase) {
     try {
+      const ownerId = await getSupabaseOwnerId();
+      if (!ownerId) throw new Error('Supabase Auth session unavailable');
       const { error } = await supabase
         .from('safari_users')
         .update({ progress: p, last_login_at: new Date().toISOString() })
+        .eq('owner_id', ownerId)
         .eq('id_hash', idHash);
       if (error) console.warn('Supabase progress update fallback to local:', error.message);
     } catch (err) {
@@ -462,9 +475,12 @@ async function addSessionLog(entry) {
 
   if (isSupabaseConfigured && supabase) {
     try {
+      const ownerId = await getSupabaseOwnerId();
+      if (!ownerId) throw new Error('Supabase Auth session unavailable');
       const { data, error } = await supabase
         .from('safari_session_logs')
         .insert({
+          owner_id: ownerId,
           id_hash: clean.id_hash,
           played_at: clean.playedAt,
           section_name: clean.sectionName,
@@ -500,9 +516,12 @@ async function getSessionLogs(rawIdOrHash) {
 
   if (isSupabaseConfigured && supabase) {
     try {
+      const ownerId = await getSupabaseOwnerId();
+      if (!ownerId) throw new Error('Supabase Auth session unavailable');
       const { data, error } = await supabase
         .from('safari_session_logs')
         .select('*')
+        .eq('owner_id', ownerId)
         .eq('id_hash', idHash)
         .order('played_at', { ascending: false });
 

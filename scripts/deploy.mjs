@@ -10,7 +10,7 @@ if (git('branch', '--show-current') !== 'main' || git('remote', 'get-url', '--pu
 }
 
 const files = ['src', 'public', 'index.html', 'package.json', 'package-lock.json',
-  'vite.config.js', '.gitignore', 'scripts/deploy.mjs'];
+  'vite.config.js', '.gitignore', '.env.example', 'supabase/schema.sql', 'scripts/deploy.mjs'];
 git('add', '--', ...files);
 const staged = git('diff', '--cached', '--name-only', '-z').split('\0').filter(Boolean);
 for (const path of staged) {

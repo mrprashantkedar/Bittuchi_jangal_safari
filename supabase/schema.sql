@@ -1,29 +1,24 @@
--- ================================================================
--- बिट्टूची जंगल सफारी (Bittu chi Jangal Safari) — Supabase SQL Schema
--- Run this script in your Supabase Dashboard -> SQL Editor
---
--- Privacy Note:
--- Raw 12-digit IDs are NEVER stored in the cloud. The client hashes
--- the ID locally using SHA-256 (Web Crypto API) and sends only:
---   • id_hash  (64-char hex SHA-256 digest)
---   • id_last4 (last 4 digits for masked display: XXXX-XXXX-1234)
--- ================================================================
+-- Bittu chi Jangal Safari — Supabase schema
+-- Run in Supabase Dashboard -> SQL Editor.
+-- Cloud profile fields are scoped to the current Supabase Auth user.
+-- The browser uses an anonymous Auth session; no service-role key is used.
 
--- 1. Users table (progress isolated by SHA-256 id_hash)
 create table if not exists public.safari_users (
-  id_hash text primary key check (char_length(id_hash) = 64),
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  id_hash text not null check (id_hash ~ '^[0-9a-f]{64}$'),
   id_last4 text not null check (id_last4 ~ '^[0-9]{4}$'),
   name text not null check (char_length(trim(name)) between 1 and 120),
   dob date not null,
   progress jsonb not null default '{}'::jsonb,
   created_at timestamptz not null default now(),
-  last_login_at timestamptz not null default now()
+  last_login_at timestamptz not null default now(),
+  primary key (owner_id, id_hash)
 );
 
--- 2. Per-round session history logs
 create table if not exists public.safari_session_logs (
   id bigserial primary key,
-  id_hash text not null references public.safari_users(id_hash) on delete cascade,
+  owner_id uuid not null references auth.users(id) on delete cascade,
+  id_hash text not null check (id_hash ~ '^[0-9a-f]{64}$'),
   played_at timestamptz not null default now(),
   section_name text not null,
   speed_level int not null check (speed_level between 1 and 5),
@@ -37,59 +32,44 @@ create table if not exists public.safari_session_logs (
   duration_seconds int not null default 0 check (duration_seconds >= 0)
 );
 
--- Helpful index for fast per-user history queries (newest first)
-create index if not exists idx_safari_session_logs_id_hash_played_at
-  on public.safari_session_logs (id_hash, played_at desc);
+create index if not exists idx_safari_session_logs_owner_user_played_at
+  on public.safari_session_logs (owner_id, id_hash, played_at desc);
 
--- ================================================================
--- Row Level Security (RLS)
--- Safe policies enabling the browser app to read/insert/update
--- using the public anon key without exposing DELETE operations.
---
--- Note for larger/public multi-school deployments: consider routing
--- lookups through a Supabase Edge Function or adding Supabase Auth
--- so queries are scoped to a signed session token.
--- ================================================================
 alter table public.safari_users enable row level security;
 alter table public.safari_session_logs enable row level security;
 
--- Drop existing policies safely if re-running the script
+-- Remove the broad anonymous policies from the earlier schema if present.
 drop policy if exists "safari_users_select_anon" on public.safari_users;
 drop policy if exists "safari_users_insert_anon" on public.safari_users;
 drop policy if exists "safari_users_update_anon" on public.safari_users;
-
 drop policy if exists "safari_session_logs_select_anon" on public.safari_session_logs;
 drop policy if exists "safari_session_logs_insert_anon" on public.safari_session_logs;
+drop policy if exists "safari_users_owner_select" on public.safari_users;
+drop policy if exists "safari_users_owner_insert" on public.safari_users;
+drop policy if exists "safari_users_owner_update" on public.safari_users;
+drop policy if exists "safari_session_logs_owner_select" on public.safari_session_logs;
+drop policy if exists "safari_session_logs_owner_insert" on public.safari_session_logs;
 
--- safari_users policies
-create policy "safari_users_select_anon"
-  on public.safari_users
-  for select
-  to anon
-  using (char_length(id_hash) = 64);
+revoke all on public.safari_users from anon;
+revoke all on public.safari_session_logs from anon;
+grant select, insert, update on public.safari_users to authenticated;
+grant select, insert on public.safari_session_logs to authenticated;
+grant usage, select on sequence public.safari_session_logs_id_seq to authenticated;
 
-create policy "safari_users_insert_anon"
-  on public.safari_users
-  for insert
-  to anon
-  with check (char_length(id_hash) = 64 and id_last4 ~ '^[0-9]{4}$');
+create policy "safari_users_owner_select"
+  on public.safari_users for select to authenticated
+  using (owner_id = (select auth.uid()));
+create policy "safari_users_owner_insert"
+  on public.safari_users for insert to authenticated
+  with check (owner_id = (select auth.uid()));
+create policy "safari_users_owner_update"
+  on public.safari_users for update to authenticated
+  using (owner_id = (select auth.uid()))
+  with check (owner_id = (select auth.uid()));
 
-create policy "safari_users_update_anon"
-  on public.safari_users
-  for update
-  to anon
-  using (char_length(id_hash) = 64)
-  with check (char_length(id_hash) = 64 and id_last4 ~ '^[0-9]{4}$');
-
--- safari_session_logs policies (append-only from client; no update/delete)
-create policy "safari_session_logs_select_anon"
-  on public.safari_session_logs
-  for select
-  to anon
-  using (char_length(id_hash) = 64);
-
-create policy "safari_session_logs_insert_anon"
-  on public.safari_session_logs
-  for insert
-  to anon
-  with check (char_length(id_hash) = 64);
+create policy "safari_session_logs_owner_select"
+  on public.safari_session_logs for select to authenticated
+  using (owner_id = (select auth.uid()));
+create policy "safari_session_logs_owner_insert"
+  on public.safari_session_logs for insert to authenticated
+  with check (owner_id = (select auth.uid()));
