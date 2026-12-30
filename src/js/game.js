@@ -371,7 +371,9 @@
         showMicGateBlocked(status === 'unsupported' ? 'unsupported' : 'denied');
         return;
       } else if (!state.tapMode && isListening) {
-        updateTranscriptText('ऐकत आहे...');
+        updateTranscriptText(detail || 'ऐकत आहे...');
+      } else if (!state.tapMode && (status === 'error' || status === 'fallback')) {
+        updateTranscriptText(detail || 'माईक पुन्हा तपासा.');
       }
     };
 
@@ -1698,14 +1700,15 @@
         return false;
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({
-        audio: {
-          autoGainControl: true,
-          noiseSuppression: true,
-          echoCancellation: true,
-          channelCount: 1
-        }
-      });
+      let stream;
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          audio: { autoGainControl: true, noiseSuppression: true, echoCancellation: true, channelCount: 1 }
+        });
+      } catch {
+        // Older devices may reject one of the optional audio processing constraints.
+        stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      }
       try {
         // Stop temporary permission-check tracks immediately — no audio is recorded or stored
         stream.getTracks().forEach((track) => track.stop());

@@ -239,6 +239,7 @@
       this._restartTimer = null;
       this.currentLocale = 'mr-IN';
       this.quietResultCount = 0;
+      this.restartDelay = 180;
     }
 
     _emitStatus(status, detail) {
@@ -299,7 +300,8 @@
 
         rec.onstart = () => {
           this.listening = true;
-          this._emitStatus('listening', 'ऐकत आहे...');
+          this.restartDelay = 180;
+          this._emitStatus('listening', this.currentLocale === 'mr-IN' ? 'मराठी आवाज ऐकत आहे...' : 'हिंदी आवाज ओळख सुरू आहे...');
         };
 
         rec.onresult = (event) => {
@@ -350,7 +352,30 @@
             }
             return;
           }
-          this._emitStatus('error', event.error || 'माईक त्रुटी');
+          if (event.error === 'language-not-supported') {
+            this.currentLocale = this.currentLocale === 'mr-IN' ? 'hi-IN' : 'mr-IN';
+            this.quietResultCount = 0;
+            this._emitStatus('fallback', this.currentLocale === 'hi-IN'
+              ? 'मराठी सेवा उपलब्ध नाही; हिंदी आवाज ओळख वापरतोय...'
+              : 'हिंदी सेवा उपलब्ध नाही; मराठी आवाज ओळख पुन्हा वापरतोय...');
+            return;
+          }
+          if (event.error === 'audio-capture') {
+            this.active = false;
+            this._emitStatus('error', 'माईक सुरू नाही. Chrome मध्ये योग्य माईक निवडा आणि पुन्हा प्रयत्न करा.');
+            return;
+          }
+          if (event.error === 'network') {
+            this.restartDelay = 2000;
+            this._emitStatus('error', 'आवाज ओळख सेवेसाठी इंटरनेट तपासा.');
+            return;
+          }
+          if (event.error === 'service-not-allowed') {
+            this.active = false;
+            this._emitStatus('error', 'Chrome ची voice recognition सेवा उपलब्ध नाही. Chrome update करून पुन्हा उघडा.');
+            return;
+          }
+          this._emitStatus('error', `माईक त्रुटी: ${event.error || 'अज्ञात त्रुटी'}`);
         };
 
         rec.onend = () => {
@@ -359,7 +384,7 @@
             clearTimeout(this._restartTimer);
             this._restartTimer = setTimeout(() => {
               this._initAndStart();
-            }, 180);
+            }, this.restartDelay);
           } else {
             this._emitStatus('stopped', 'बंद');
           }
