@@ -60,11 +60,14 @@
   let speechEngine = new Speech.SpeechEngine();
 
   const state = {
-    screen: 'login', // 'login' | 'home' | 'river' | 'balloon' | 'gameover' | 'victory'
+    screen: 'micGate', // 'micGate' | 'login' | 'home' | 'river' | 'balloon' | 'gameover' | 'victory'
+    micGranted: false,
+    micCheckInFlight: false,
+    appBooted: false,
     selectedSectionId: Storage.getState().lastSectionId || 'mulakshare',
     selectedLevel: Storage.getState().lastLevel || 1,
     mode: Storage.getState().mode || 'mixed',
-    tapMode: Storage.getState().tapMode || !Speech.isSupported,
+    tapMode: Storage.getState().tapMode || false,
     muted: Storage.getState().muted || false,
     paused: false,
     transitioning: false,
@@ -98,6 +101,7 @@
   ---------------------------------------------------------------- */
   const els = {
     screens: {
+      micGate: document.getElementById('screen-mic-gate'),
       login: document.getElementById('screen-login'),
       home: document.getElementById('screen-home'),
       river: document.getElementById('screen-river'),
@@ -105,6 +109,13 @@
       gameover: document.getElementById('screen-gameover'),
       victory: document.getElementById('screen-victory')
     },
+    // Mandatory Mic Gate
+    micGateLoading: document.getElementById('mic-gate-loading'),
+    micGateCard: document.getElementById('mic-gate-card'),
+    micGateTitle: document.getElementById('mic-gate-title'),
+    micGateMessage: document.getElementById('mic-gate-message'),
+    micGateSteps: document.getElementById('mic-gate-steps'),
+    btnMicRetry: document.getElementById('btn-mic-retry'),
     // Login
     loginForm: document.getElementById('login-form'),
     inputAadhaar: document.getElementById('input-aadhaar'),
@@ -210,6 +221,7 @@
   }
 
   function injectStaticArtwork() {
+    document.getElementById('mic-gate-backdrop').innerHTML = jungleBackdropSVG('micgate', true);
     document.getElementById('login-backdrop').innerHTML = jungleBackdropSVG('login', true);
     document.getElementById('home-backdrop').innerHTML = jungleBackdropSVG('home', true);
     document.getElementById('river-backdrop').innerHTML = jungleBackdropSVG('river', false);
@@ -217,7 +229,7 @@
     document.getElementById('gameover-backdrop').innerHTML = jungleBackdropSVG('gameover', false);
     document.getElementById('victory-backdrop').innerHTML = jungleBackdropSVG('victory', true);
 
-    ['login-trees', 'home-trees', 'river-trees', 'balloon-trees', 'gameover-trees', 'victory-trees'].forEach((id, idx) => {
+    ['mic-gate-trees', 'login-trees', 'home-trees', 'river-trees', 'balloon-trees', 'gameover-trees', 'victory-trees'].forEach((id, idx) => {
       const node = document.getElementById(id);
       if (node) node.innerHTML = canopyFrameSVG(`t${idx}`);
     });
@@ -312,10 +324,11 @@
       });
 
       if (status === 'denied' || status === 'unsupported') {
-        state.tapMode = true;
-        Storage.setTapMode(true);
-        syncToggleButtons();
-        updateTranscriptText(detail || 'टॅप मोड सुरू');
+        state.micGranted = false;
+        stopLoop();
+        speechEngine.stop();
+        showMicGateBlocked(status === 'unsupported' ? 'unsupported' : 'denied');
+        return;
       } else if (!state.tapMode && isListening) {
         updateTranscriptText('ऐकत आहे...');
       }
@@ -399,6 +412,9 @@
      SCREEN NAVIGATION
   ---------------------------------------------------------------- */
   function showScreen(name) {
+    if (!state.micGranted && name !== 'micGate') {
+      name = 'micGate';
+    }
     state.screen = name;
     Object.entries(els.screens).forEach(([key, el]) => {
       el.classList.toggle('active', key === name);
@@ -1526,13 +1542,153 @@
   }
 
   /* ----------------------------------------------------------------
+     MANDATORY MICROPHONE PERMISSION GATE
+  ---------------------------------------------------------------- */
+  const MIC_GATE_COPY = {
+    insecure: {
+      title: 'सुरक्षित कनेक्शन आवश्यक आहे (HTTPS / localhost)',
+      message: 'ब्राउझर फक्त HTTPS किंवा localhost वरच मायक्रोफोनची परवानगी देतो. असुरक्षित HTTP पेजवर माईक चालू होत नाही.',
+      steps: `
+        <ol>
+          <li>कृपया हा गेम <strong>https://bittuchi-jangal-safari.pages.dev/</strong> किंवा <strong>localhost</strong> वर उघडा.</li>
+          <li>पेज उघडल्यावर मायक्रोफोनला <strong>Allow</strong> करा.</li>
+        </ol>
+        <div class="mic-hi-note">हिंदी: ब्राउज़र केवल HTTPS या localhost पर ही माइक्रोफोन की अनुमति देता है। कृपया सही HTTPS लिंक पर खोलें।</div>`
+    },
+    unsupported: {
+      title: 'हा ब्राउझर मायक्रोफोन सपोर्ट करत नाही',
+      message: 'तुमच्या सध्याच्या ब्राउझरमध्ये मायक्रोफोन परवानगी API (getUserMedia) उपलब्ध नाही.',
+      steps: `
+        <ol>
+          <li>कृपया <strong>Google Chrome</strong> किंवा <strong>Microsoft Edge</strong> चे नवीन व्हर्जन वापरा.</li>
+          <li>त्यानंतर हा गेम पुन्हा उघडून मायक्रोफोनला <strong>Allow</strong> करा.</li>
+        </ol>
+        <div class="mic-hi-note">हिंदी: कृपया Google Chrome या Microsoft Edge के नवीनतम वर्जन में यह गेम खोलें और माइक्रोफोन को Allow करें।</div>`
+    },
+    denied: {
+      title: 'मायक्रोफोन परवानगी आवश्यक आहे',
+      message: 'मायक्रोफोनशिवाय हा गेम सुरू करता येत नाही. कृपया Chrome किंवा Edge सेटिंग्जमधून मायक्रोफोनला परवानगी द्या.',
+      steps: `
+        <ol>
+          <li>वरच्या Address Bar मधील <strong>🔒 लॉक / Tune आयकॉन</strong> वर क्लिक करा.</li>
+          <li><strong>Microphone (मायक्रोफोन)</strong> समोर <strong>Allow (परवानगी द्या)</strong> निवडा.</li>
+          <li>खालील <strong>पुन्हा प्रयत्न करा (Try Again)</strong> बटण दाबा (किंवा पेज Refresh करा).</li>
+        </ol>
+        <div class="mic-hi-note">हिंदी: Address Bar के लॉक/सेटिंग आइकॉन पर क्लिक करें → Microphone को Allow करें → "Try Again" दबाएं।</div>`
+    },
+    missing: {
+      title: 'मायक्रोफोन जोडलेला नाही',
+      message: 'तुमच्या डिव्हाइसवर कोणताही कार्यरत मायक्रोफोन सापडला नाही.',
+      steps: `
+        <ol>
+          <li>कृपया माईक किंवा हेडफोन व्यवस्थित जोडा.</li>
+          <li>Windows/System Settings मध्ये मायक्रोफोन चालू असल्याची खात्री करा.</li>
+          <li>नंतर <strong>पुन्हा प्रयत्न करा (Try Again)</strong> दाबा.</li>
+        </ol>
+        <div class="mic-hi-note">हिंदी: कृपया माइक्रोफोन/हेडफोन कनेक्ट करें और सिस्टम सेटिंग्स में उसे चालू करके "Try Again" दबाएं।</div>`
+    },
+    busy: {
+      title: 'मायक्रोफोन उपलब्ध नाही',
+      message: 'मायक्रोफोन दुसरे अ‍ॅप वापरत आहे किंवा सध्या सुरू होत नाही.',
+      steps: `
+        <ol>
+          <li>कॉल, रेकॉर्डर किंवा माईक वापरणारे इतर टॅब/अ‍ॅप्स बंद करा.</li>
+          <li>त्यानंतर <strong>पुन्हा प्रयत्न करा (Try Again)</strong> दाबा.</li>
+        </ol>
+        <div class="mic-hi-note">हिंदी: माइक्रोफोन उपयोग कर रहे अन्य ऐप/टैब बंद करें और फिर "Try Again" दबाएं।</div>`
+    }
+  };
+
+  function showMicGateChecking() {
+    els.micGateLoading.classList.remove('hidden');
+    els.micGateCard.classList.add('hidden');
+    showScreen('micGate');
+  }
+
+  function showMicGateBlocked(reason) {
+    const info = MIC_GATE_COPY[reason] || MIC_GATE_COPY.denied;
+    els.micGateTitle.textContent = info.title;
+    els.micGateMessage.textContent = info.message;
+    els.micGateSteps.innerHTML = info.steps;
+    els.micGateLoading.classList.add('hidden');
+    els.micGateCard.classList.remove('hidden');
+    els.btnMicRetry.disabled = false;
+    els.btnMicRetry.innerHTML = '<span>पुन्हा प्रयत्न करा (Try Again)</span>';
+    showScreen('micGate');
+  }
+
+  function classifyMicError(err) {
+    const name = String(err?.name || '');
+    if (name === 'NotFoundError' || name === 'DevicesNotFoundError') return 'missing';
+    if (name === 'NotReadableError' || name === 'TrackStartError' || name === 'AbortError') return 'busy';
+    if (name === 'SecurityError') return window.isSecureContext ? 'denied' : 'insecure';
+    if (name === 'NotAllowedError' || name === 'PermissionDeniedError') return 'denied';
+    return 'denied';
+  }
+
+  async function requestMicrophoneGate(fromRetry = false) {
+    if (state.micCheckInFlight) return false;
+    state.micCheckInFlight = true;
+
+    if (fromRetry) {
+      els.btnMicRetry.disabled = true;
+      els.btnMicRetry.innerHTML = '<span>तपासत आहे...</span>';
+    } else {
+      showMicGateChecking();
+    }
+
+    try {
+      if (!window.isSecureContext) {
+        state.micGranted = false;
+        showMicGateBlocked('insecure');
+        return false;
+      }
+
+      if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+        state.micGranted = false;
+        showMicGateBlocked('unsupported');
+        return false;
+      }
+
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      try {
+        // Stop temporary permission-check tracks immediately — no audio is recorded or stored
+        stream.getTracks().forEach((track) => track.stop());
+      } catch {}
+
+      state.micGranted = true;
+      // Ensure voice mode is active when entering after mic permission grant (no auto bypass)
+      state.tapMode = false;
+      Storage.setTapMode(false);
+      await bootAuthorizedApp();
+      return true;
+    } catch (err) {
+      state.micGranted = false;
+      showMicGateBlocked(classifyMicError(err));
+      return false;
+    } finally {
+      state.micCheckInFlight = false;
+    }
+  }
+
+  /* ----------------------------------------------------------------
      BOOTSTRAP
   ---------------------------------------------------------------- */
-  async function init() {
-    Audio.setMuted(state.muted);
-    injectStaticArtwork();
-    wireSpeechCallbacks();
-    bindEvents();
+  async function bootAuthorizedApp() {
+    if (state.appBooted) {
+      syncToggleButtons();
+      // If we returned from a mid-game permission loss, return safely to login or home
+      if (Storage.getActiveUser()) {
+        renderHomeMenu();
+        showScreen('home');
+      } else {
+        resetLoginForm(true);
+        showScreen('login');
+      }
+      return;
+    }
+
+    state.appBooted = true;
     syncToggleButtons();
 
     await DB.init();
@@ -1554,6 +1710,21 @@
 
     resetLoginForm(true);
     showScreen('login');
+  }
+
+  function init() {
+    Audio.setMuted(state.muted);
+    injectStaticArtwork();
+    wireSpeechCallbacks();
+    bindEvents();
+    els.btnMicRetry.addEventListener('click', () => {
+      Audio.unlock();
+      Audio.playClick();
+      requestMicrophoneGate(true);
+    });
+
+    // Check/request microphone access exactly once on every page load or refresh
+    requestMicrophoneGate(false);
   }
 
   if (document.readyState === 'loading') {

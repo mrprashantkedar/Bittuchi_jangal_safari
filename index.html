@@ -10,8 +10,35 @@
 </head>
 <body>
   <div id="app">
+    <!-- ========== MANDATORY MICROPHONE PERMISSION GATE ========== -->
+    <section id="screen-mic-gate" class="screen active mic-gate-checking" aria-label="मायक्रोफोन परवानगी">
+      <div class="jungle-backdrop-layer" id="mic-gate-backdrop"></div>
+      <div class="jungle-meadow home-meadow-layer"></div>
+      <div class="tree-frame-layer" id="mic-gate-trees"></div>
+
+      <div class="mic-gate-center">
+        <!-- Subtle brief status while auto-checking on page load -->
+        <div id="mic-gate-loading" class="wood-panel wood-grain-sign mic-loading-pill">
+          🎤 मायक्रोफोन तपासत आहे...
+        </div>
+
+        <!-- Shown ONLY when permission is denied, unavailable, insecure, unsupported, or missing -->
+        <div id="mic-gate-card" class="wood-panel wood-grain-sign mic-gate-card hidden" role="alertdialog" aria-modal="true" aria-labelledby="mic-gate-title">
+          <span class="nail nail-tl"></span><span class="nail nail-tr"></span>
+          <span class="nail nail-bl"></span><span class="nail nail-br"></span>
+          <div class="mic-gate-icon" aria-hidden="true">🎤</div>
+          <h2 id="mic-gate-title" class="mic-gate-title">मायक्रोफोन परवानगी आवश्यक आहे</h2>
+          <p id="mic-gate-message" class="mic-gate-message"></p>
+          <div id="mic-gate-steps" class="mic-gate-steps"></div>
+          <button type="button" id="btn-mic-retry" class="btn-play-green mic-retry-btn">
+            <span>पुन्हा प्रयत्न करा (Try Again)</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
     <!-- ========== SCREEN 0: PASSWORDLESS AADHAAR LOGIN ========== -->
-    <section id="screen-login" class="screen active" aria-label="लॉगिन पान">
+    <section id="screen-login" class="screen" aria-label="लॉगिन पान">
       <div class="jungle-backdrop-layer" id="login-backdrop"></div>
       <div class="jungle-meadow home-meadow-layer"></div>
       <div class="tree-frame-layer" id="login-trees"></div>
