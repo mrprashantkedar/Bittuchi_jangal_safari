@@ -2721,24 +2721,169 @@ button:focus-visible {
 }
 
 @media (max-width: 520px) {
+  #app {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .mic-gate-center {
+    min-height: 100%;
+    height: auto;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    overflow-y: auto;
+  }
+  .mic-gate-card {
+    width: 100%;
+    max-height: calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+    overflow-y: auto;
+    padding: 16px 16px 18px;
+    gap: 10px;
+  }
+  .mic-gate-icon {
+    width: 58px;
+    height: 58px;
+    font-size: 1.7rem;
+  }
+  .mic-gate-steps {
+    padding: 10px 11px;
+    font-size: 0.82rem;
+  }
+
+  .login-center-wrap {
+    min-height: 100%;
+    height: 100%;
+    padding: max(12px, env(safe-area-inset-top)) 12px max(12px, env(safe-area-inset-bottom));
+    gap: 10px;
+  }
+  .login-center-wrap > .title-signboard {
+    width: min(270px, calc(100vw - 54px));
+    max-width: 100%;
+    padding: 5px 22px 7px;
+    margin-bottom: 0 !important;
+  }
+  .login-center-wrap .game-logo {
+    font-size: clamp(1.35rem, 6.5vw, 1.8rem);
+  }
+  .login-card {
+    width: 100%;
+    max-width: 450px;
+    padding: 12px 14px 14px;
+    gap: 7px;
+  }
+  .login-heading {
+    font-size: clamp(1.2rem, 5.8vw, 1.5rem);
+  }
+  .login-subtitle {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+  .form-field label {
+    font-size: 0.82rem;
+    line-height: 1.35;
+  }
+  .aadhaar-input {
+    font-size: clamp(1.05rem, 5vw, 1.25rem);
+    letter-spacing: clamp(1px, 0.8vw, 2.5px);
+    padding: 9px 8px;
+  }
+  .login-card .form-field small {
+    font-size: 0.7rem !important;
+    line-height: 1.4;
+  }
+  .login-submit-btn,
+  .mic-retry-btn {
+    min-height: 46px;
+  }
+
   .game-hud {
     flex-wrap: wrap;
     justify-content: center;
+    left: 8px;
+    right: 8px;
+    gap: 5px;
   }
   .home-profile-bar {
-    top: 6px;
-    left: 6px;
-    right: 6px;
+    top: max(6px, env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
     justify-content: center;
+    gap: 4px;
+  }
+  .profile-pill {
+    gap: 5px;
+    padding: 3px 7px;
+  }
+  .profile-text strong {
+    max-width: 96px;
+    font-size: 0.78rem;
+  }
+  .home-profile-bar .hud-icon-btn {
+    height: 34px;
+    padding: 0 6px;
+    font-size: 0.7rem;
   }
   .home-topbar {
-    top: 56px;
-    right: 6px;
-    left: 6px;
+    top: calc(52px + env(safe-area-inset-top));
+    right: 8px;
+    left: 8px;
     justify-content: center;
+    gap: 5px;
+  }
+  .home-topbar .hud-icon-btn {
+    height: 32px;
+    padding: 0 6px;
+    font-size: 0.7rem;
   }
   .home-content {
-    padding-top: 102px;
+    gap: 6px;
+    padding: calc(96px + env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+  }
+  .home-content > .title-signboard {
+    max-width: calc(100vw - 56px);
+    padding: 5px 24px 7px;
+  }
+  .home-content .game-logo {
+    font-size: clamp(1.3rem, 6.3vw, 1.75rem);
+  }
+  .title-signboard .leaf-decor {
+    font-size: 1.15rem;
+  }
+  .bamboo-board {
+    width: min(500px, 94vw);
+    max-width: 100%;
+    padding: 7px 8px;
+    border-width: 6px;
+    border-radius: 18px;
+  }
+  .section-btn {
+    min-height: 40px;
+    gap: 6px;
+    padding: 4px 7px;
+  }
+  .sec-left {
+    min-width: 0;
+    gap: 6px;
+  }
+  .sec-title {
+    font-size: clamp(0.92rem, 4vw, 1.08rem);
+  }
+  .selector-row {
+    gap: 5px;
+  }
+  .mode-pill {
+    min-height: 36px;
+    padding: 5px 7px;
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+  #btn-play {
+    min-height: 48px;
+    padding: 6px 28px;
+  }
+  .hud-icon-btn,
+  .mode-pill,
+  .section-btn {
+    touch-action: manipulation;
   }
   .progress-summary-grid {
     grid-template-columns: repeat(3, 1fr);
@@ -2760,5 +2905,25 @@ button:focus-visible {
   }
   .gameover-parrot {
     display: none;
+  }
+}
+
+@media (max-width: 360px) {
+  .home-content {
+    padding-top: calc(92px + env(safe-area-inset-top));
+    padding-left: 8px;
+    padding-right: 8px;
+  }
+  .home-profile-bar .hud-icon-btn,
+  .home-topbar .hud-icon-btn {
+    padding: 0 5px;
+    font-size: 0.66rem;
+  }
+  .login-card {
+    padding-left: 11px;
+    padding-right: 11px;
+  }
+  .title-signboard .leaf-decor {
+    font-size: 1rem;
   }
 }
