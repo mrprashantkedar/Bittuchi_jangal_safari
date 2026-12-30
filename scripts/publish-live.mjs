@@ -4,11 +4,15 @@ const LIVE_URL = 'https://bittuchi-jangal-safari.pages.dev/';
 const EXPECTED_ORIGIN = 'https://github.com/mrprashantkedar/Bittuchi_jangal_safari.git';
 
 function run(command, args, { capture = false } = {}) {
-  const result = spawnSync(command, args, {
+  const runNpmOnWindows = process.platform === 'win32' && command === 'npm';
+  const executable = runNpmOnWindows ? (process.env.ComSpec || 'cmd.exe') : command;
+  const executableArgs = runNpmOnWindows
+    ? ['/d', '/s', '/c', [command, ...args].join(' ')]
+    : args;
+  const result = spawnSync(executable, executableArgs, {
     cwd: process.cwd(),
     encoding: 'utf8',
     stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
-    shell: process.platform === 'win32' && command === 'npm',
     windowsHide: true,
   });
 
