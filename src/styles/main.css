@@ -2869,7 +2869,7 @@ button:focus-visible {
     font-size: 0.7rem;
   }
   .home-topbar {
-    top: calc(52px + env(safe-area-inset-top));
+    top: calc(60px + env(safe-area-inset-top));
     right: 8px;
     left: 8px;
     justify-content: center;
@@ -2882,7 +2882,7 @@ button:focus-visible {
   }
   .home-content {
     gap: 6px;
-    padding: calc(96px + env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+    padding: calc(168px + env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
   }
   .home-content > .title-signboard {
     max-width: calc(100vw - 56px);
@@ -2955,8 +2955,23 @@ button:focus-visible {
 }
 
 @media (max-width: 360px) {
+  .home-profile-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    justify-content: stretch;
+  }
+  .home-profile-bar .profile-pill {
+    grid-column: 1 / -1;
+    justify-content: center;
+  }
+  .home-profile-bar .hud-icon-btn {
+    width: 100%;
+  }
+  .home-topbar {
+    top: calc(94px + env(safe-area-inset-top));
+  }
   .home-content {
-    padding-top: calc(92px + env(safe-area-inset-top));
+    padding-top: calc(206px + env(safe-area-inset-top));
     padding-left: 8px;
     padding-right: 8px;
   }
