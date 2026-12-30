@@ -237,7 +237,9 @@
       this.onStatus = null;
       this.onAlternatives = null;
       this._restartTimer = null;
-      this.currentLocale = 'mr-IN';
+      // Hindi is available in more Chromium speech stacks and accepts Devanagari Marathi
+      // pronunciation; rotate back to Marathi when Hindi yields no speech.
+      this.currentLocale = 'hi-IN';
       this.quietResultCount = 0;
       this.restartDelay = 180;
     }
@@ -344,7 +346,7 @@
           if (event.error === 'no-speech' || event.error === 'aborted') {
             if (event.error === 'no-speech') {
               this.quietResultCount++;
-              const threshold = this.currentLocale === 'mr-IN' ? 2 : 5;
+              const threshold = 3;
               if (this.quietResultCount >= threshold) {
                 this.currentLocale = this.currentLocale === 'mr-IN' ? 'hi-IN' : 'mr-IN';
                 this.quietResultCount = 0;

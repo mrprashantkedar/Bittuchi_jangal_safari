@@ -229,6 +229,13 @@
     syncBackgroundMusicButton();
   }
 
+  function pauseBackgroundMusicForVoice() {
+    if (els.jungleMusic && !els.jungleMusic.paused) {
+      els.jungleMusic.pause();
+      syncBackgroundMusicButton();
+    }
+  }
+
   function toggleBackgroundMusic() {
     if (els.jungleMusic.paused) {
       backgroundMusicEnabled = true;
@@ -588,6 +595,8 @@
 
   function startGame(sectionId, level) {
     Audio.unlock();
+    // Keep speaker music out of the microphone path while the child is speaking.
+    pauseBackgroundMusicForVoice();
     Audio.playClick();
 
     state.section = curriculum.sections.find((s) => s.id === sectionId) || curriculum.sections[0];
@@ -1295,6 +1304,7 @@
     Audio.playClick();
     renderHomeMenu();
     showScreen('home');
+    startBackgroundMusic();
   }
 
   /* ----------------------------------------------------------------
