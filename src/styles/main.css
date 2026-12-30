@@ -2881,8 +2881,19 @@ button:focus-visible {
     font-size: 0.7rem;
   }
   .home-content {
-    gap: 6px;
+    justify-content: flex-start;
+    gap: 12px;
     padding: calc(168px + env(safe-area-inset-top)) 10px max(12px, env(safe-area-inset-bottom));
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-width: none;
+  }
+  .home-content::-webkit-scrollbar {
+    display: none;
+  }
+  .home-content > * {
+    flex: 0 0 auto;
   }
   .home-content > .title-signboard {
     max-width: calc(100vw - 56px);
@@ -2971,6 +2982,8 @@ button:focus-visible {
     top: calc(94px + env(safe-area-inset-top));
   }
   .home-content {
+    justify-content: flex-start;
+    gap: 12px;
     padding-top: calc(206px + env(safe-area-inset-top));
     padding-left: 8px;
     padding-right: 8px;
