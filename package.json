@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "publish:live": "node scripts/publish-live.mjs",
     "deploy": "npm run build && node scripts/deploy.mjs",
     "preview": "vite preview",
     "sync-curriculum": "node -e \"import('node:fs').then(fs=>{const d=fs.readFileSync('src/data/curriculum.json','utf8');fs.writeFileSync('src/js/curriculum-fallback.js','window.JVS_CURRICULUM_FALLBACK = '+d.trim()+';\\n');console.log('Synced curriculum-fallback.js');})\""
