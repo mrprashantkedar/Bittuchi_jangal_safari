@@ -360,3 +360,5 @@ grant execute on function public.safari_touch_login(text) to authenticated;
 grant execute on function public.safari_update_progress(text, jsonb) to authenticated;
 grant execute on function public.safari_add_session_log(text, timestamptz, text, int, text, int, int, int, int, int, text, int) to authenticated;
 grant execute on function public.safari_get_session_logs(text) to authenticated;
+
+notify pgrst, 'reload schema';
