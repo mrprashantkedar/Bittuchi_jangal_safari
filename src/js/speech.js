@@ -237,6 +237,8 @@
       this.onStatus = null;
       this.onAlternatives = null;
       this._restartTimer = null;
+      this.currentLocale = 'mr-IN';
+      this.quietResultCount = 0;
     }
 
     _emitStatus(status, detail) {
@@ -287,10 +289,13 @@
         }
 
         const rec = new SpeechRecognition();
-        rec.lang = 'mr-IN';
+        // Chrome's speech service sometimes returns no Marathi hypotheses in a noisy room.
+        // Hindi understands Devanagari and Marathi pronunciation reasonably well, so retry
+        // quietly in that locale after repeated empty captures, then rotate back as needed.
+        rec.lang = this.currentLocale;
         rec.continuous = true;
         rec.interimResults = true;
-        rec.maxAlternatives = 5;
+        rec.maxAlternatives = 8;
 
         rec.onstart = () => {
           this.listening = true;
@@ -298,6 +303,7 @@
         };
 
         rec.onresult = (event) => {
+          this.quietResultCount = 0;
           const allAlts = [];
           let latestDisplay = '';
 
@@ -334,6 +340,14 @@
             return;
           }
           if (event.error === 'no-speech' || event.error === 'aborted') {
+            if (event.error === 'no-speech') {
+              this.quietResultCount++;
+              const threshold = this.currentLocale === 'mr-IN' ? 2 : 5;
+              if (this.quietResultCount >= threshold) {
+                this.currentLocale = this.currentLocale === 'mr-IN' ? 'hi-IN' : 'mr-IN';
+                this.quietResultCount = 0;
+              }
+            }
             return;
           }
           this._emitStatus('error', event.error || 'माईक त्रुटी');

@@ -1698,7 +1698,14 @@
         return false;
       }
 
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          autoGainControl: true,
+          noiseSuppression: true,
+          echoCancellation: true,
+          channelCount: 1
+        }
+      });
       try {
         // Stop temporary permission-check tracks immediately — no audio is recorded or stored
         stream.getTracks().forEach((track) => track.stop());
